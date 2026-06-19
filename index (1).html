@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สตรอว์เบอร์รี ปะทะ มะเขือเทศ หมากรุกไทย 🍓🍅</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font - Prompt/Fredoka -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Fredoka', 'Prompt', sans-serif;
+    }
+    .cute-shadow {
+      box-shadow: 0 8px 0px 0px #f472b6;
+    }
+    .board-cell-light {
+      background-color: #fffbeb; /* โทนครีมพาสเทล */
+    }
+    .board-cell-dark {
+      background-color: #fca5a5; /* โทนชมพูแดงสตรอว์เบอร์รี */
+    }
+    .cell-selected {
+      background-color: #f472b6 !important; /* ชมพูเข้มเด่นเมื่อเลือก */
+    }
+    .cell-highlight {
+      position: relative;
+    }
+    .cell-highlight::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: rgba(16, 185, 129, 0.6); /* จุดสีเขียวนำทางเด่นชัดขึ้น */
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #ffe4e6;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #f43f5e;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-[#fff1f2] text-[#4c0519] min-h-screen flex flex-col items-center justify-between">
+
+  <div class="fixed top-4 right-4 z-50 flex gap-2">
+    <button onclick="toggleMusic()" id="btn-music" class="bg-white hover:bg-rose-100 text-rose-500 p-3 rounded-full shadow-md transition transform hover:scale-110">
+      <i data-lucide="music-4" class="w-6 h-6"></i>
+    </button>
+    <button onclick="toggleSFX()" id="btn-sfx" class="bg-white hover:bg-rose-100 text-rose-500 p-3 rounded-full shadow-md transition transform hover:scale-110">
+      <i data-lucide="volume-2" class="w-6 h-6"></i>
+    </button>
+  </div>
+
+  <main class="w-full max-w-4xl p-4 flex-grow flex flex-col justify-center items-center">
+    
+    <section id="auth-screen" class="w-full max-w-md bg-white p-8 rounded-3xl shadow-xl border-4 border-rose-200">
+      <div class="text-center mb-6">
+        <h1 class="text-4xl font-bold text-rose-500 flex items-center justify-center gap-2 tracking-wide">
+          🍓 หมากรุกไทย 🍅
+        </h1>
+        <p class="text-sm text-rose-400 mt-2 font-semibold">สตรอว์เบอร์รี ปะทะ มะเขือเทศ!</p>
+      </div>
+
+      <div class="flex bg-rose-50 rounded-2xl p-1 mb-6">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-center rounded-xl font-bold text-sm bg-rose-500 text-white transition">เข้าสู่ระบบ</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 text-center rounded-xl font-bold text-sm text-rose-400 transition">สมัครสมาชิก</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-rose-900 mb-1">ชื่อผู้เล่น</label>
+          <div class="relative">
+            <i data-lucide="user" class="absolute left-3 top-3 w-5 h-5 text-rose-300"></i>
+            <input type="text" id="auth-username" placeholder="ระบุชื่อผู้ใช้งานของคุณ" class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-rose-200 focus:outline-none focus:border-rose-400 font-medium">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-rose-900 mb-1">รหัสผ่าน</label>
+          <div class="relative">
+            <i data-lucide="lock" class="absolute left-3 top-3 w-5 h-5 text-rose-300"></i>
+            <input type="password" id="auth-password" placeholder="ระบุรหัสผ่านของคุณ" class="w-full pl-10 pr-4 py-2.5 rounded-2xl border-2 border-rose-200 focus:outline-none focus:border-rose-400 font-medium">
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <label class="block text-xs font-semibold text-gray-400 mb-1 flex items-center gap-1">
+            <i data-lucide="link-2" class="w-3.5 h-3.5"></i> ลิงก์ Google Apps Script Web App (สำหรับออนไลน์)
+          </label>
+          <input type="text" id="gs-api-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-mono text-gray-500 focus:outline-none focus:border-rose-300">
+        </div>
+
+        <button onclick="handleAuthSubmit()" id="btn-auth-submit" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-4 rounded-2xl shadow-lg hover:shadow-xl transition transform active:scale-95 text-center mt-4">
+          เข้าสู่ระบบเลย 🍓
+        </button>
+      </div>
+
+      <div id="auth-message" class="hidden mt-4 p-3 rounded-2xl text-center text-xs font-medium"></div>
+    </section>
+
+    <section id="lobby-screen" class="hidden w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <div class="md:col-span-2 space-y-6">
+        <div class="bg-white p-6 rounded-3xl shadow-lg border-2 border-rose-100 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-rose-100 rounded-2xl flex items-center justify-center text-2xl">🍓</div>
+            <div>
+              <h2 id="lobby-user-display" class="font-bold text-lg text-rose-900">ผู้เล่น</h2>
+              <p class="text-xs text-rose-400 flex items-center gap-1">
+                <i data-lucide="trophy" class="w-3 h-3"></i> สถิติการรบ: <span id="lobby-user-score">ชนะ 0 แพ้ 0</span>
+              </p>
+            </div>
+          </div>
+          <button onclick="logout()" class="text-gray-400 hover:text-rose-500 p-2 rounded-xl hover:bg-rose-50 transition">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="bg-white p-8 rounded-3xl shadow-lg border-2 border-rose-100 space-y-4">
+          <h3 class="font-bold text-xl text-rose-800 flex items-center gap-2">
+            <i data-lucide="gamepad-2" class="w-6 h-6 text-rose-500"></i> เลือกกระดานท้าดวลของคุณ
+          </h3>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button onclick="startSingleplayer()" class="bg-gradient-to-br from-amber-50 to-orange-100 p-6 rounded-2xl border-2 border-amber-200 text-left hover:scale-[1.02] transition shadow-sm relative overflow-hidden group">
+              <span class="absolute right-2 bottom-2 text-6xl opacity-25 group-hover:scale-110 transition">🤖</span>
+              <h4 class="font-bold text-lg text-amber-900">ฝึกซ้อมกับบอทมะเขือเทศ</h4>
+              <p class="text-xs text-amber-700 mt-1 max-w-[80%]">ฝึกปรือกฎกติกาหมากรุกไทยแบบแสนน่ารัก</p>
+            </button>
+
+            <button onclick="initCreateRoom()" class="bg-gradient-to-br from-rose-50 to-pink-100 p-6 rounded-2xl border-2 border-rose-200 text-left hover:scale-[1.02] transition shadow-sm relative overflow-hidden group">
+              <span class="absolute right-2 bottom-2 text-6xl opacity-25 group-hover:scale-110 transition font-serif">🌐</span>
+              <h4 class="font-bold text-lg text-rose-900">ตั้งโต๊ะออนไลน์ 🍓</h4>
+              <p class="text-xs text-rose-700 mt-1 max-w-[80%]">สร้างห้องว่าง รอผู้เล่นอื่นเข้ามาประลองปัญญา</p>
+            </button>
+          </div>
+
+          <div class="border-t border-rose-100 pt-6">
+            <div class="flex justify-between items-center mb-4">
+              <h4 class="font-bold text-rose-900 flex items-center gap-1.5 text-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> รายชื่อห้องรอผู้เล่นอื่น
+              </h4>
+              <button onclick="refreshRooms()" class="text-xs text-rose-500 hover:underline flex items-center gap-1 font-semibold">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> รีเฟรชรายชื่อ
+              </button>
+            </div>
+
+            <div id="room-list-container" class="max-h-48 overflow-y-auto space-y-2 pr-1">
+              <div class="text-center py-6 text-sm text-gray-400">กำลังสแกนหาห้องว่าง...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-3xl shadow-lg border-2 border-rose-100 flex flex-col h-full max-h-[600px]">
+        <h3 class="font-bold text-lg text-rose-900 flex items-center gap-2 mb-4">
+          <i data-lucide="award" class="w-5 h-5 text-amber-500"></i> ทำเนียบผู้กล้าชาวสวน
+        </h3>
+
+        <div class="flex-grow overflow-y-auto pr-1 space-y-3" id="leaderboard-container">
+          <div class="text-center py-10 text-gray-400 text-sm">กำลังคำนวณสถิติล่าสุด...</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="game-screen" class="hidden w-full max-w-4xl flex flex-col md:flex-row gap-6">
+      
+      <div class="flex-grow flex flex-col items-center">
+        <!-- ข้อมูลของฝ่ายตรงข้าม -->
+        <div class="w-full max-w-[480px] bg-white px-4 py-3 rounded-2xl shadow-md border border-rose-100 flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl" id="opponent-emoji">🍅</span>
+            <div>
+              <div class="font-bold text-sm text-rose-900" id="opponent-name">บอทมะเขือเทศ</div>
+              <div class="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-full inline-block mt-0.5 font-medium">ฝ่ายสีดำ (มะเขือเทศ)</div>
+            </div>
+          </div>
+          <div id="game-status-bubble" class="text-xs font-bold text-center px-4 py-1.5 rounded-full bg-rose-500 text-white animate-bounce">
+            ตาของสตรอว์เบอร์รี 🍓
+          </div>
+        </div>
+
+        <!-- กระดานหมากรุกไทย (8x8) -->
+        <div class="relative bg-rose-900 p-3 rounded-3xl shadow-2xl w-full max-w-[480px] aspect-square">
+          <div id="chess-board" class="w-full h-full grid grid-cols-8 grid-rows-8 rounded-2xl overflow-hidden border-2 border-[#fffbeb]">
+            <!-- เรนเดอร์ตัวหมากรุกที่นี่ -->
+          </div>
+        </div>
+
+        <!-- ข้อมูลของเรา -->
+        <div class="w-full max-w-[480px] bg-white px-4 py-3 rounded-2xl shadow-md border border-rose-100 flex items-center justify-between mt-4">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl" id="player-emoji">🍓</span>
+            <div>
+              <div class="font-bold text-sm text-rose-900" id="player-name">สตรอว์ยักษ์</div>
+              <div class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full inline-block mt-0.5 font-medium">ฝ่ายสีขาว (สตรอว์เบอร์รี)</div>
+            </div>
+          </div>
+          <button onclick="triggerForfeitConfirmation()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-500 font-bold px-3 py-1.5 rounded-xl border border-rose-200 transition">
+            ยอมจำนน 🏳️
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full md:w-80 bg-white p-6 rounded-3xl shadow-lg border-2 border-rose-100 flex flex-col justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-rose-900 border-b pb-2 mb-4 flex items-center gap-1.5">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-rose-500"></i> บันทึกตำราพิชัยสงคราม
+          </h3>
+          <div id="game-chat-log" class="text-sm space-y-2 h-64 overflow-y-auto pr-1 text-rose-800 font-medium">
+            <div class="text-xs text-gray-400 italic">เริ่มบันทึกประวัติการเดินหมากรุกไทย...</div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t space-y-2">
+          <div id="online-room-info" class="hidden p-3 bg-rose-50 rounded-2xl border border-rose-100 text-center">
+            <span class="text-xs text-rose-400">รหัสห้องเล่นเกมออนไลน์:</span>
+            <div class="font-bold text-md text-rose-900 mt-1 select-all" id="room-code-display">ROOM_0000</div>
+            <p class="text-[10px] text-rose-400 mt-1">แชร์รหัสนี้ให้เพื่อนมาร่วมท้าทายกัน!</p>
+          </div>
+
+          <button onclick="returnToLobby()" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-4 rounded-2xl shadow-md transition transform active:scale-95 text-center flex items-center justify-center gap-1.5 text-sm">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i> ล่าถอยกลับสู่ล็อบบี้
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full py-4 text-center text-xs text-rose-400 font-medium">
+    🍓 Strawberry VS Tomato Makruk - ออกแบบความสนุกสไตล์พาสเทลแสนหวาน 🍅
+  </footer>
+
+  <!-- หน้าต่างแจ้งเตือนผลลัพธ์เกม -->
+  <div id="game-modal" class="hidden fixed inset-0 bg-rose-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-3xl border-4 border-rose-300 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-all">
+      <span id="modal-icon" class="text-5xl block mb-2">🎉</span>
+      <h3 id="modal-title" class="font-bold text-2xl text-rose-900 mb-2">บทสรุปแห่งศึกรบ</h3>
+      <p id="modal-message" class="text-rose-700 text-sm mb-6">ข้อความแจ้งรายละเอียดแพ้ชนะ</p>
+      <button onclick="closeModal()" id="btn-modal-action" class="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-4 rounded-2xl shadow-lg transition transform active:scale-95">
+        รับทราบความน่ารัก! 🍓
+      </button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างยืนยันการยอมแพ้แบบคัสตอมพาสเทล เพื่อเลี่ยงการค้างและตัวกรอง iFrame -->
+  <div id="confirm-forfeit-modal" class="hidden fixed inset-0 bg-rose-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white p-8 rounded-3xl border-4 border-rose-300 max-w-sm w-full text-center shadow-2xl transform scale-95 transition-all">
+      <span class="text-5xl block mb-2">🏳️</span>
+      <h3 class="font-bold text-2xl text-rose-900 mb-2">ยืนยันการยอมแพ้</h3>
+      <p class="text-rose-700 text-sm mb-6">คุณแน่ใจจริงๆ หรือที่จะยอมจำนนให้กับคู่แข่งในตานี้? 🥺</p>
+      <div class="flex gap-4">
+        <button onclick="executeForfeit()" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 px-4 rounded-2xl shadow-md transition transform active:scale-95 text-sm">
+          ยอมแพ้ 🏳️
+        </button>
+        <button onclick="closeForfeitModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-2xl transition transform active:scale-95 text-sm">
+          สู้ต่อ! 🍓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let gsApiUrl = "https://script.google.com/macros/s/AKfycbzBgGb0v8Q_PFpj0yKkMmNGabDuHjV7JZMoioWKCvxn2hyXn1U1aF5q3TaFLiIbSIDusA/exec"; 
+    
+    let mockDB = {
+      users: [
+        { username: "🍓 ราชาสตรอว์เบอร์รี", password: "123", wins: 20, losses: 5 },
+        { username: "🍅 มะเขือเทศเก๋า", password: "123", wins: 15, losses: 10 },
+        { username: "สตรอว์หวานฉ่ำ", password: "123", wins: 8, losses: 8 }
+      ],
+      rooms: []
+    };
+
+    let currentUser = null;
+    let authMode = "login";
+    let isMusicPlaying = false;
+    let isSFXOn = true;
+    let activeScreen = "auth-screen";
+
+    // --- ระบบดนตรีและซาวน์เอฟเฟกต์ด้วย Web Audio API (LOUDER Retro Synth) ---
+    let audioCtx = null;
+    let bgmInterval = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function playSoundEffect(type) {
+      if (!isSFXOn) return;
+      initAudio();
+      
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      if (type === "pop") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(450, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1100, audioCtx.currentTime + 0.12);
+        gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime); // เพิ่มจาก 0.2
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.15);
+      } else if (type === "error") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.25);
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime); // เพิ่มจาก 0.15
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      } else if (type === "victory") {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; 
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.frequency.value = freq;
+          g.gain.setValueAtTime(0.25, audioCtx.currentTime + idx * 0.12); // เพิ่มจาก 0.1
+          g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.12 + 0.3);
+          o.start(audioCtx.currentTime + idx * 0.12);
+          o.stop(audioCtx.currentTime + idx * 0.12 + 0.35);
+        });
+      }
+    }
+
+    function playBGM() {
+      if (!isMusicPlaying) return;
+      initAudio();
+
+      const melody = [261.63, 293.66, 329.63, 392.00, 349.23, 329.63, 293.66, 392.00]; 
+      let noteIndex = 0;
+
+      bgmInterval = setInterval(() => {
+        if (!isMusicPlaying) return;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(melody[noteIndex % melody.length], audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime); // เพิ่มระดับเสียงขึ้น 4 เท่า จากเดิม 0.03 เพื่อความกระหึ่มสะใจ
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+        noteIndex++;
+      }, 350);
+    }
+
+    function toggleMusic() {
+      const btn = document.getElementById("btn-music");
+      isMusicPlaying = !isMusicPlaying;
+      if (isMusicPlaying) {
+        btn.classList.add("bg-rose-500", "text-white");
+        btn.classList.remove("bg-white", "text-rose-500");
+        playBGM();
+      } else {
+        btn.classList.add("bg-white", "text-rose-500");
+        btn.classList.remove("bg-rose-500", "text-white");
+        clearInterval(bgmInterval);
+      }
+    }
+
+    function toggleSFX() {
+      const btn = document.getElementById("btn-sfx");
+      isSFXOn = !isSFXOn;
+      if (isSFXOn) {
+        btn.innerHTML = '<i data-lucide="volume-2" class="w-6 h-6"></i>';
+        btn.classList.add("bg-white", "text-rose-500");
+        btn.classList.remove("bg-rose-500", "text-white");
+      } else {
+        btn.innerHTML = '<i data-lucide="volume-x" class="w-6 h-6"></i>';
+        btn.classList.add("bg-rose-500", "text-white");
+        btn.classList.remove("bg-white", "text-rose-500");
+      }
+      lucide.createIcons();
+    }
+
+    // --- เชื่อมต่อฐานข้อมูล Google Sheets ---
+    async function apiRequest(payload) {
+      const customUrl = document.getElementById("gs-api-url").value.trim();
+      const apiUrl = customUrl || gsApiUrl;
+
+      if (!apiUrl) {
+        return simulateMockDB(payload);
+      }
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: "POST",
+          body: JSON.stringify(payload),
+          headers: { "Content-Type": "text/plain" }
+        });
+        return await response.json();
+      } catch (err) {
+        console.error("API Error:", err);
+        return { status: "error", message: "ติดต่อ Google Sheets ล้มเหลว ย้ายกลับไปจำลองออฟไลน์ชั่วคราว" };
+      }
+    }
+
+    function simulateMockDB(payload) {
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const action = payload.action;
+          if (action === "register") {
+            const userExists = mockDB.users.some(u => u.username.toLowerCase() === payload.username.toLowerCase());
+            if (userExists) {
+              resolve({ status: "error", message: "ชื่อผู้ใช้นี้ถูกจองจำแล้ว" });
+            } else {
+              mockDB.users.push({ username: payload.username, password: payload.password, wins: 0, losses: 0 });
+              resolve({ status: "success", message: "ลงทะเบียนท้าดวลสำเร็จ!" });
+            }
+          } else if (action === "login") {
+            const user = mockDB.users.find(u => u.username.toLowerCase() === payload.username.toLowerCase() && u.password === payload.password);
+            if (user) {
+              resolve({ status: "success", data: user });
+            } else {
+              resolve({ status: "error", message: "ชื่อผู้ใช้หรือรหัสผ่านไม่ตรงกัน" });
+            }
+          } else if (action === "getLeaderboard") {
+            const sorted = [...mockDB.users].sort((a,b) => b.wins - a.wins);
+            resolve({ status: "success", leaderboard: sorted });
+          } else if (action === "createRoom") {
+            const roomId = "ROOM_" + Math.floor(1000 + Math.random()*9000);
+            const newRoom = { roomId, creator: payload.username, joiner: "", boardState: "", activeTurn: "creator", status: "waiting", winner: "" };
+            mockDB.rooms.push(newRoom);
+            resolve({ status: "success", roomId });
+          } else if (action === "getAvailableRooms") {
+            const list = mockDB.rooms.filter(r => r.status === "waiting");
+            resolve({ status: "success", rooms: list });
+          } else if (action === "joinRoom") {
+            const room = mockDB.rooms.find(r => r.roomId === payload.roomId);
+            if (room && room.status === "waiting") {
+              room.joiner = payload.username;
+              room.status = "playing";
+              resolve({ status: "success" });
+            } else {
+              resolve({ status: "error", message: "ห้องดังกล่าวไม่พร้อมท้าสู้" });
+            }
+          } else if (action === "getRoomState") {
+            const room = mockDB.rooms.find(r => r.roomId === payload.roomId);
+            if (room) {
+              resolve({ status: "success", room });
+            } else {
+              resolve({ status: "error", message: "ไม่พบบันทึกห้อง" });
+            }
+          } else if (action === "updateRoomState") {
+            const room = mockDB.rooms.find(r => r.roomId === payload.roomId);
+            if (room) {
+              room.boardState = payload.boardState;
+              room.activeTurn = payload.activeTurn;
+              if (payload.winner) {
+                room.status = "finished";
+                room.winner = payload.winner;
+                const winnerUser = mockDB.users.find(u => u.username === payload.winner);
+                if (winnerUser) winnerUser.wins++;
+                const loserName = (payload.winner === room.creator) ? room.joiner : room.creator;
+                const loserUser = mockDB.users.find(u => u.username === loserName);
+                if (loserUser) loserUser.losses++;
+              }
+              resolve({ status: "success" });
+            } else {
+              resolve({ status: "error", message: "ล้มเหลวในการซิงค์ข้อมูล" });
+            }
+          } else if (action === "updateScore") {
+            const user = mockDB.users.find(u => u.username === payload.username);
+            if (user) {
+              if (payload.isWin) user.wins++;
+              else user.losses++;
+              resolve({ status: "success" });
+            }
+          }
+        }, 200);
+      });
+    }
+
+    // --- การเปลี่ยนเส้นทางหน้าจอแอปพลิเคชัน ---
+    function navigateTo(screenId) {
+      document.getElementById(activeScreen).classList.add("hidden");
+      document.getElementById(screenId).classList.remove("hidden");
+      activeScreen = screenId;
+
+      if (screenId === "lobby-screen") {
+        updateLobbyUI();
+        refreshLeaderboard();
+        refreshRooms();
+      }
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      const tabLogin = document.getElementById("tab-login");
+      const tabRegister = document.getElementById("tab-register");
+      const btnSubmit = document.getElementById("btn-auth-submit");
+
+      if (mode === "login") {
+        tabLogin.className = "flex-1 py-2 text-center rounded-xl font-bold text-sm bg-rose-500 text-white transition";
+        tabRegister.className = "flex-1 py-2 text-center rounded-xl font-bold text-sm text-rose-400 transition";
+        btnSubmit.innerText = "เข้าสู่ระบบเลย 🍓";
+      } else {
+        tabLogin.className = "flex-1 py-2 text-center rounded-xl font-bold text-sm text-rose-400 transition";
+        tabRegister.className = "flex-1 py-2 text-center rounded-xl font-bold text-sm bg-rose-500 text-white transition";
+        btnSubmit.innerText = "สมัครสมาชิกร่วมดวล 🍅";
+      }
+    }
+
+    async function handleAuthSubmit() {
+      const usernameInput = document.getElementById("auth-username").value.trim();
+      const passwordInput = document.getElementById("auth-password").value.trim();
+      const msgBox = document.getElementById("auth-message");
+
+      if (!usernameInput || !passwordInput) {
+        msgBox.innerText = "กรุณากรอกทั้งชื่อและรหัสผ่านด้วยนะคะ!";
+        msgBox.className = "mt-4 p-3 rounded-2xl text-center text-xs font-medium bg-rose-100 text-rose-700 block";
+        playSoundEffect("error");
+        return;
+      }
+
+      msgBox.innerText = "กำลังคำนวณข้อมูลในระบบแสนสวย...";
+      msgBox.className = "mt-4 p-3 rounded-2xl text-center text-xs font-medium bg-amber-100 text-amber-700 block";
+
+      const payload = {
+        action: authMode,
+        username: usernameInput,
+        password: passwordInput
+      };
+
+      const response = await apiRequest(payload);
+
+      if (response.status === "success") {
+        if (authMode === "login") {
+          currentUser = response.data;
+          msgBox.innerText = "เข้าสู่ระบบสวนหมากเรียบร้อย!";
+          msgBox.className = "mt-4 p-3 rounded-2xl text-center text-xs font-medium bg-emerald-100 text-emerald-700 block";
+          playSoundEffect("victory");
+          setTimeout(() => {
+            msgBox.classList.add("hidden");
+            navigateTo("lobby-screen");
+          }, 800);
+        } else {
+          msgBox.innerText = "สมัครสมาชิกเสร็จแล้ว! เชิญเข้าสู่ระบบได้เลย";
+          msgBox.className = "mt-4 p-3 rounded-2xl text-center text-xs font-medium bg-emerald-100 text-emerald-700 block";
+          playSoundEffect("victory");
+          switchAuthTab("login");
+        }
+      } else {
+        msgBox.innerText = response.message || "ล้มเหลวในการส่งมอบข้อมูล";
+        msgBox.className = "mt-4 p-3 rounded-2xl text-center text-xs font-medium bg-rose-100 text-rose-700 block";
+        playSoundEffect("error");
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("auth-username").value = "";
+      document.getElementById("auth-password").value = "";
+      navigateTo("auth-screen");
+    }
+
+    function updateLobbyUI() {
+      if (!currentUser) return;
+      document.getElementById("lobby-user-display").innerText = currentUser.username;
+      document.getElementById("lobby-user-score").innerText = `ชนะ ${currentUser.wins || 0} แพ้ ${currentUser.losses || 0}`;
+    }
+
+    async function refreshLeaderboard() {
+      const container = document.getElementById("leaderboard-container");
+      container.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm animate-pulse">กำลังจัดแถวกระดานเกียรติยศ...</div>';
+
+      const response = await apiRequest({ action: "getLeaderboard" });
+
+      if (response.status === "success" && response.leaderboard) {
+        container.innerHTML = "";
+        response.leaderboard.forEach((player, index) => {
+          const medal = index === 0 ? "👑" : index === 1 ? "🥈" : index === 2 ? "🥉" : "🍭";
+          const item = document.createElement("div");
+          item.className = "flex items-center justify-between p-3 rounded-2xl border bg-rose-50/50 hover:bg-rose-50 transition";
+          item.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-lg">${medal}</span>
+              <div>
+                <div class="font-bold text-sm text-rose-950">${player.username}</div>
+                <div class="text-[10px] text-rose-400 font-semibold">สถิติท้าดวลสะสม</div>
+              </div>
+            </div>
+            <div class="text-xs bg-rose-200 text-rose-800 font-bold px-3 py-1 rounded-full">
+              ${player.wins} ชนะ
+            </div>
+          `;
+          container.appendChild(item);
+        });
+      } else {
+        container.innerHTML = '<div class="text-center py-10 text-rose-500 text-sm">ไม่พบคะแนนจัดอันดับในขณะนี้</div>';
+      }
+    }
+
+    async function refreshRooms() {
+      const container = document.getElementById("room-list-container");
+      container.innerHTML = '<div class="text-center py-6 text-sm text-gray-400 animate-pulse">กำลังมองหาโต๊ะท้าแข่ง...</div>';
+
+      const response = await apiRequest({ action: "getAvailableRooms" });
+
+      if (response.status === "success" && response.rooms && response.rooms.length > 0) {
+        container.innerHTML = "";
+        response.rooms.forEach((room) => {
+          const div = document.createElement("div");
+          div.className = "flex items-center justify-between p-4 bg-amber-50 rounded-2xl border border-amber-200 shadow-sm";
+          div.innerHTML = `
+            <div>
+              <span class="font-bold text-rose-900 text-sm">${room.creator}</span>
+              <span class="text-xs text-amber-600 block">รหัส: ${room.roomId}</span>
+            </div>
+            <button onclick="joinOnlineRoom('${room.roomId}')" class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs py-2 px-4 rounded-xl shadow-md transition">
+              เข้าร่วมรบ 🍓
+            </button>
+          `;
+          container.appendChild(div);
+        });
+      } else {
+        container.innerHTML = '<div class="text-center py-6 text-sm text-gray-400">ยังไม่มีผู้ร่วมเล่นตั้งกระดานว่าง...</div>';
+      }
+    }
+
+    // --- กติกาและการเคลื่อนทัพหมากรุกไทย (Thai Chess Makruk Engine) ---
+    let board = []; 
+    let selectedCell = null;
+    let validMoves = [];
+    let isSingleplayer = true;
+    let playerColor = 'w'; 
+    let currentTurn = 'w';
+    let activeOnlineRoomId = null;
+    let onlinePollingInterval = null;
+    let myRoleInRoom = "creator";
+
+    const pieceDisplay = {
+      'wp': '🍓',   'wpx': '🍓✨', 'wm': '🍬', 'wb': '🥨', 'wn': '🦄', 'wr': '🏰', 'wk': '🍓👑',
+      'bp': '🍅',   'bpx': '🍅✨', 'bm': '🍒', 'bb': '🥯', 'bn': '🐗', 'br': '🧱', 'bk': '🍅👑'
+    };
+
+    const pieceNamesTh = {
+      'p': 'เบี้ย', 'px': 'เบี้ยหงาย', 'm': 'เม็ด', 'b': 'โคน', 'n': 'ม้า', 'r': 'เรือ', 'k': 'ขุน'
+    };
+
+    function setupThaiChessInitialBoard() {
+      const blackRow = ['br', 'bn', 'bb', 'bm', 'bk', 'bb', 'bn', 'br'];
+      const blackPawns = Array(8).fill('bp');
+      
+      const whiteRow = ['wr', 'wn', 'wb', 'wm', 'wk', 'wb', 'wn', 'wr'];
+      const whitePawns = Array(8).fill('wp');
+
+      board = [];
+      board.push(blackRow); // Index 0
+      board.push(Array(8).fill(null)); // Index 1
+      board.push(blackPawns); // Index 2
+      
+      board.push(Array(8).fill(null)); // Index 3
+      board.push(Array(8).fill(null)); // Index 4
+
+      board.push(whitePawns); // Index 5
+      board.push(Array(8).fill(null)); // Index 6
+      board.push(whiteRow); // Index 7
+    }
+
+    function renderBoard() {
+      const chessBoardDiv = document.getElementById("chess-board");
+      chessBoardDiv.innerHTML = "";
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cell = document.createElement("div");
+          const isDark = (r + c) % 2 === 1;
+          cell.className = `w-full h-full flex items-center justify-center text-3xl cursor-pointer select-none transition relative ${
+            isDark ? "board-cell-dark" : "board-cell-light"
+          }`;
+
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+
+          const piece = board[r][c];
+          if (piece) {
+            cell.innerText = pieceDisplay[piece] || "";
+            cell.classList.add("hover:scale-110", "duration-100");
+          }
+
+          cell.onclick = () => handleCellClick(r, c);
+
+          if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+            cell.classList.add("cell-selected");
+          }
+
+          if (validMoves.some(m => m.r === r && m.c === c)) {
+            cell.classList.add("cell-highlight");
+          }
+
+          chessBoardDiv.appendChild(cell);
+        }
+      }
+    }
+
+    function logGameMove(msg) {
+      const log = document.getElementById("game-chat-log");
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const p = document.createElement("p");
+      p.className = "text-xs border-b border-rose-50 py-1";
+      p.innerHTML = `<span class="font-bold text-rose-500">[${time}]</span> ${msg}`;
+      log.appendChild(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function getPossibleMoves(r, c) {
+      const piece = board[r][c];
+      if (!piece) return [];
+      const color = piece[0];
+      const type = piece.substring(1); 
+      const moves = [];
+
+      const direction = color === 'w' ? -1 : 1;
+
+      // 1. เบี้ย (Bia) - เดินไปข้างหน้าได้ 1 ช่องตรงๆ, กินเฉียงซ้ายขวาได้ 1 ช่อง
+      if (type === 'p') {
+        const nextR = r + direction;
+        if (nextR >= 0 && nextR < 8) {
+          if (!board[nextR][c]) {
+            moves.push({ r: nextR, c });
+          }
+          const attackCols = [c - 1, c + 1];
+          attackCols.forEach(ac => {
+            if (ac >= 0 && ac < 8) {
+              const target = board[nextR][ac];
+              if (target && target[0] !== color) {
+                moves.push({ r: nextR, c: ac });
+              }
+            }
+          });
+        }
+      }
+
+      // 2. เบี้ยหงาย (Bia Ngai) / เม็ด (Met) - เดินเฉียงได้รอบตัว 4 ทิศ 1 ช่อง
+      if (type === 'px' || type === 'm') {
+        const diags = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        diags.forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr][nc];
+            if (!target || target[0] !== color) {
+              moves.push({ r: nr, c: nc });
+            }
+          }
+        });
+      }
+
+      // 3. โคน (Khon) - เดินเฉียง 4 ทิศ และเดินตรงข้างหน้า 1 ทิศ (รวมเป็น 5 เส้นทาง)
+      if (type === 'b') {
+        const diags = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        diags.forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr][nc];
+            if (!target || target[0] !== color) {
+              moves.push({ r: nr, c: nc });
+            }
+          }
+        });
+        const frontR = r + direction;
+        if (frontR >= 0 && frontR < 8) {
+          const target = board[frontR][c];
+          if (!target || target[0] !== color) {
+            moves.push({ r: frontR, c });
+          }
+        }
+      }
+
+      // 4. ม้า (Ma) - ทรงตัว L
+      if (type === 'n') {
+        const jumps = [
+          [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+          [1, -2], [1, 2], [2, -1], [2, 1]
+        ];
+        jumps.forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr][nc];
+            if (!target || target[0] !== color) {
+              moves.push({ r: nr, c: nc });
+            }
+          }
+        });
+      }
+
+      // 5. เรือ (Rua) - เดินตรงยาวรอบตัว 4 ทิศไม่จำกัด
+      if (type === 'r') {
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        dirs.forEach(([dr, dc]) => {
+          let nr = r + dr;
+          let nc = c + dc;
+          while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr][nc];
+            if (!target) {
+              moves.push({ r: nr, c: nc });
+            } else {
+              if (target[0] !== color) moves.push({ r: nr, c: nc });
+              break;
+            }
+            nr += dr;
+            nc += dc;
+          }
+        });
+      }
+
+      // 6. ขุน (Khun) - เดินรอบตัว 1 ช่อง 8 ทิศทาง
+      if (type === 'k') {
+        const steps = [
+          [-1, -1], [-1, 0], [-1, 1],
+          [0, -1],           [0, 1],
+          [1, -1],  [1, 0],  [1, 1]
+        ];
+        steps.forEach(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+            const target = board[nr][nc];
+            if (!target || target[0] !== color) {
+              moves.push({ r: nr, c: nc });
+            }
+          }
+        });
+      }
+
+      return moves;
+    }
+
+    function handleCellClick(r, c) {
+      if (!isSingleplayer) {
+        const isMyTurn = (myRoleInRoom === "creator" && currentTurn === "w") || 
+                         (myRoleInRoom === "joiner" && currentTurn === "b");
+        if (!isMyTurn) {
+          playSoundEffect("error");
+          return;
+        }
+      } else {
+        if (currentTurn !== playerColor) return;
+      }
+
+      const piece = board[r][c];
+
+      if (selectedCell) {
+        const canMove = validMoves.some(m => m.r === r && m.c === c);
+        if (canMove) {
+          executeMove(selectedCell.r, selectedCell.c, r, c);
+          selectedCell = null;
+          validMoves = [];
+          return;
+        }
+      }
+
+      if (piece && piece[0] === currentTurn) {
+        if (!isSingleplayer) {
+          if (myRoleInRoom === "creator" && piece[0] !== 'w') return;
+          if (myRoleInRoom === "joiner" && piece[0] !== 'b') return;
+        }
+        selectedCell = { r, c };
+        validMoves = getPossibleMoves(r, c);
+        renderBoard();
+      } else {
+        selectedCell = null;
+        validMoves = [];
+        renderBoard();
+      }
+    }
+
+    async function executeMove(fromR, fromC, toR, toC) {
+      let piece = board[fromR][fromC];
+      const targetPiece = board[toR][toC];
+
+      const fromPieceName = pieceNamesTh[piece.substring(1)] || "หมาก";
+      const targetName = targetPiece ? ` กิน ${pieceNamesTh[targetPiece.substring(1)]}` : "";
+      const teamEmoji = piece[0] === 'w' ? "🍓" : "🍅";
+
+      board[toR][toC] = piece;
+      board[fromR][fromC] = null;
+
+      // กฎเบี้ยหงาย: สตรอว์ขาว หงายเมื่อข้ามถึง index <= 2, มะเขือดำ หงายเมื่อถึง index >= 5
+      if (piece === 'wp' && toR <= 2) {
+        board[toR][toC] = 'wpx';
+        logGameMove(`✨ เบี้ยสตรอว์เบอร์รีหงายลายหัวใจ! 🍓✨`);
+      } else if (piece === 'bp' && toR >= 5) {
+        board[toR][toC] = 'bpx';
+        logGameMove(`✨ เบี้ยมะเขือเทศหงายลายลูกทุ่ง! 🍅✨`);
+      }
+
+      logGameMove(`${teamEmoji} ${fromPieceName} เดินสู่ [${8 - toR}, ${String.fromCharCode(65 + toC)}]${targetName}`);
+      playSoundEffect("pop");
+
+      let isGameOver = false;
+      let winnerName = "";
+      if (targetPiece && targetPiece.substring(1) === 'k') {
+        isGameOver = true;
+        winnerName = piece[0] === 'w' ? "สตรอว์เบอร์รี" : "มะเขือเทศ";
+      }
+
+      currentTurn = currentTurn === 'w' ? 'b' : 'w';
+      updateStatusBubble();
+
+      if (isGameOver) {
+        handleEndGame(winnerName);
+        return;
+      }
+
+      if (isSingleplayer) {
+        renderBoard();
+        if (currentTurn === 'b') {
+          setTimeout(aiMove, 600);
+        }
+      } else {
+        renderBoard();
+        await apiRequest({
+          action: "updateRoomState",
+          roomId: activeOnlineRoomId,
+          boardState: JSON.stringify(board),
+          activeTurn: currentTurn === 'w' ? "creator" : "joiner"
+        });
+      }
+    }
+
+    function updateStatusBubble() {
+      const bubble = document.getElementById("game-status-bubble");
+      if (currentTurn === 'w') {
+        bubble.innerText = "ตาของสตรอว์เบอร์รี 🍓";
+        bubble.className = "text-xs font-bold text-center px-4 py-1.5 rounded-full bg-rose-500 text-white animate-bounce";
+      } else {
+        bubble.innerText = "ตาของมะเขือเทศ 🍅";
+        bubble.className = "text-xs font-bold text-center px-4 py-1.5 rounded-full bg-red-600 text-white animate-bounce";
+      }
+    }
+
+    // --- ระบบความคิดสมองกล AI มะเขือเทศกวน (Tomato Heuristics) ---
+    function aiMove() {
+      if (currentTurn !== 'b') return;
+
+      let blackPieces = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] && board[r][c][0] === 'b') {
+            const moves = getPossibleMoves(r, c);
+            if (moves.length > 0) {
+              blackPieces.push({ r, c, moves });
+            }
+          }
+        }
+      }
+
+      if (blackPieces.length === 0) return;
+
+      let selectedMove = null;
+      let fromPiece = null;
+
+      for (let p of blackPieces) {
+        for (let m of p.moves) {
+          const target = board[m.r][m.c];
+          if (target) {
+            if (target === 'wk') {
+              selectedMove = m;
+              fromPiece = p;
+              break;
+            } else if (target.substring(1) === 'r') {
+              selectedMove = m;
+              fromPiece = p;
+            } else if (!selectedMove) {
+              selectedMove = m;
+              fromPiece = p;
+            }
+          }
+        }
+        if (selectedMove && board[selectedMove.r][selectedMove.c] === 'wk') break;
+      }
+
+      if (!selectedMove) {
+        const randomPiece = blackPieces[Math.floor(Math.random() * blackPieces.length)];
+        const randomMove = randomPiece.moves[Math.floor(Math.random() * randomPiece.moves.length)];
+        selectedMove = randomMove;
+        fromPiece = randomPiece;
+      }
+
+      executeMove(fromPiece.r, fromPiece.c, selectedMove.r, selectedMove.c);
+    }
+
+    async function handleEndGame(winnerTeam) {
+      clearInterval(onlinePollingInterval);
+      playSoundEffect("victory");
+
+      let isWin = false;
+      let announcement = "";
+
+      if (isSingleplayer) {
+        isWin = winnerTeam === "สตรอว์เบอร์รี";
+        announcement = isWin ? "ชัยชนะเป็นของสวนสตรอว์เบอร์รีแสนหวาน! 🍓🎉" : "แพ้แล้ว บอทมะเขือเทศบุกตลุยคุมสวนสำเร็จ! 🍅💔";
+        
+        if (currentUser) {
+          if (isWin) currentUser.wins++;
+          else currentUser.losses++;
+          await apiRequest({ action: "updateScore", username: currentUser.username, isWin: isWin });
+        }
+      } else {
+        const myWinnerName = winnerTeam === "สตรอว์เบอร์รี" ? "creator" : "joiner";
+        const isMyWin = (myRoleInRoom === myWinnerName);
+        announcement = isMyWin ? "สุดยอดฝีมือระดับเซียน! คุณคว้าแต้มออนไลน์ได้แล้ว 🥳" : "น่าเสียดายจัง คราวหน้าวางกลยุทธ์ใหม่นะ! 🥺";
+        
+        await apiRequest({
+          action: "updateRoomState",
+          roomId: activeOnlineRoomId,
+          boardState: JSON.stringify(board),
+          activeTurn: "finished",
+          winner: isMyWin ? currentUser.username : "opponent"
+        });
+      }
+
+      showModal("👑 บทสรุปแห่งสวนประลอง", announcement, "ตกลงเพื่อกลับล็อบบี้ 🍓");
+    }
+
+    // --- ระบบตัดปัญหากดขอยอมแพ้ไม่ได้ และลดปัญหาเบราว์เซอร์ค้าง ---
+    function triggerForfeitConfirmation() {
+      // เปิดโมดอลยืนยันยอมจำนนของตัวเอง ไม่ใช้คำสั่ง confirm ของเบราว์เซอร์
+      const forfeitModal = document.getElementById("confirm-forfeit-modal");
+      forfeitModal.classList.remove("hidden");
+      forfeitModal.classList.add("flex");
+    }
+
+    function closeForfeitModal() {
+      const forfeitModal = document.getElementById("confirm-forfeit-modal");
+      forfeitModal.classList.add("hidden");
+      forfeitModal.classList.remove("flex");
+    }
+
+    function executeForfeit() {
+      closeForfeitModal();
+      const winner = playerColor === 'w' ? "มะเขือเทศ" : "สตรอว์เบอร์รี";
+      handleEndGame(winner);
+    }
+
+    function startSingleplayer() {
+      isSingleplayer = true;
+      playerColor = 'w';
+      currentTurn = 'w';
+
+      document.getElementById("opponent-emoji").innerText = "🍅";
+      document.getElementById("opponent-name").innerText = "บอทมะเขือเทศ (AI)";
+      document.getElementById("player-emoji").innerText = "🍓";
+      document.getElementById("player-name").innerText = currentUser ? currentUser.username : "จอมยุทธ์สตรอว์";
+      document.getElementById("online-room-info").classList.add("hidden");
+      document.getElementById("game-chat-log").innerHTML = "<div class='text-xs text-rose-300 italic'>เข้าสู่โหมดฝึกซ้อมหมากรุกไทยกับ AI มะเขือเทศกวนประสาท...</div>";
+
+      setupThaiChessInitialBoard();
+      navigateTo("game-screen");
+      updateStatusBubble();
+      renderBoard();
+    }
+
+    // --- ระบบห้องเล่นเกมออนไลน์แบบเรียลไทม์ ---
+    async function initCreateRoom() {
+      if (!currentUser) return;
+      const response = await apiRequest({ action: "createRoom", username: currentUser.username });
+
+      if (response.status === "success") {
+        activeOnlineRoomId = response.roomId;
+        myRoleInRoom = "creator";
+        isSingleplayer = false;
+        playerColor = 'w'; 
+        currentTurn = 'w';
+
+        document.getElementById("opponent-emoji").innerText = "⏳";
+        document.getElementById("opponent-name").innerText = "กำลังมองหารอบดวล...";
+        document.getElementById("player-emoji").innerText = "🍓";
+        document.getElementById("player-name").innerText = currentUser.username;
+        document.getElementById("room-code-display").innerText = response.roomId;
+        document.getElementById("online-room-info").classList.remove("hidden");
+        document.getElementById("game-chat-log").innerHTML = "<div class='text-xs text-rose-300 italic'>เปิดห้องท้าแข่งเรียบร้อย กำลังรอคู่ดวลก้าวข้ามประตูมา...</div>";
+
+        setupThaiChessInitialBoard();
+        navigateTo("game-screen");
+        updateStatusBubble();
+        renderBoard();
+
+        startOnlinePolling();
+      }
+    }
+
+    async function joinOnlineRoom(roomId) {
+      if (!currentUser) return;
+      const response = await apiRequest({ action: "joinRoom", username: currentUser.username, roomId: roomId });
+
+      if (response.status === "success") {
+        activeOnlineRoomId = roomId;
+        myRoleInRoom = "joiner"; 
+        isSingleplayer = false;
+        playerColor = 'b';
+        currentTurn = 'w'; 
+
+        document.getElementById("opponent-emoji").innerText = "🍓";
+        document.getElementById("opponent-name").innerText = "ผู้คุมห้องสตรอว์เบอร์รี";
+        document.getElementById("player-emoji").innerText = "🍅";
+        document.getElementById("player-name").innerText = currentUser.username;
+        document.getElementById("room-code-display").innerText = roomId;
+        document.getElementById("online-room-info").classList.remove("hidden");
+        document.getElementById("game-chat-log").innerHTML = "<div class='text-xs text-rose-300 italic'>กระโดดเกาะกระดานเรียบร้อย เตรียมลุยได้เลย!</div>";
+
+        setupThaiChessInitialBoard();
+        navigateTo("game-screen");
+        updateStatusBubble();
+        renderBoard();
+
+        startOnlinePolling();
+      }
+    }
+
+    function startOnlinePolling() {
+      if (onlinePollingInterval) clearInterval(onlinePollingInterval);
+      
+      onlinePollingInterval = setInterval(async () => {
+        if (activeScreen !== "game-screen") {
+          clearInterval(onlinePollingInterval);
+          return;
+        }
+
+        const response = await apiRequest({ action: "getRoomState", roomId: activeOnlineRoomId });
+        if (response.status === "success" && response.room) {
+          const room = response.room;
+
+          if (myRoleInRoom === "creator") {
+            if (room.joiner) {
+              document.getElementById("opponent-name").innerText = room.joiner;
+              document.getElementById("opponent-emoji").innerText = "🍅";
+            }
+          } else {
+            document.getElementById("opponent-name").innerText = room.creator;
+            document.getElementById("opponent-emoji").innerText = "🍓";
+          }
+
+          const dbTurn = room.activeTurn === "creator" ? 'w' : 'b';
+          
+          if (room.boardState && room.boardState !== JSON.stringify(board)) {
+            board = JSON.parse(room.boardState);
+            currentTurn = dbTurn;
+            renderBoard();
+            updateStatusBubble();
+            playSoundEffect("pop");
+            logGameMove(`🔄 ตารางทัพได้รับการปรับจูนตามเวลาเรียลไทม์!`);
+          } else {
+            currentTurn = dbTurn;
+            updateStatusBubble();
+          }
+
+          if (room.status === "finished") {
+            clearInterval(onlinePollingInterval);
+            if (room.winner) {
+              const isIWin = (room.winner === currentUser.username);
+              showModal("🏁 ยุติการท้าแข่ง", isIWin ? "ผู้เล่นฝ่ายตรงข้ามออกจากการท้าประลอง คุณเป็นฝ่ายได้รับชัยชนะ! 🎉" : "จบแมตช์ด้วยความสัตย์จริง ฝ่ายมะเขือเทศได้ครองสวน 🍅", "รับทราบ 🍓");
+            }
+          }
+        }
+      }, 3000); 
+    }
+
+    async function returnToLobby() {
+      if (!isSingleplayer && activeOnlineRoomId) {
+        await apiRequest({ action: "updateRoomState", roomId: activeOnlineRoomId, boardState: JSON.stringify(board), activeTurn: "finished", winner: "opponent" });
+      }
+      clearInterval(onlinePollingInterval);
+      navigateTo("lobby-screen");
+    }
+
+    function showModal(title, msg, btnText) {
+      document.getElementById("modal-title").innerText = title;
+      document.getElementById("modal-message").innerText = msg;
+      document.getElementById("btn-modal-action").innerText = btnText;
+      
+      const modal = document.getElementById("game-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("game-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      returnToLobby();
+    }
+
+    window.onload = function() {
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
